@@ -1,21 +1,23 @@
+use jni::objects::{JObject, JString};
 use jni::JNIEnv;
-use jni::objects::JString;
 
 // Modul internal yang akan kita buat nanti
 mod injector;
 mod frequency;
 
 #[no_mangle]
-pub extern "C" fn Java_com_gpu_optimizer_MainActivity_nativeOptimize(
-    env: JNIEnv, 
-    _class: jclass, 
-    package_name: JString
+pub extern "system" fn Java_com_gpu_optimizer_MainActivity_nativeOptimize(
+    mut env: JNIEnv,
+    _object: JObject,
+    package_name: JString,
 ) {
-    // Mengambil string package name dari Java
-    let pkg: String = env.exception().map(|_| "".to_string()).unwrap_or_else(|| {
-        let s: java.lang.String = package_name.into();
-        s.to_string()
-    });
+    let pkg: String = match env.get_string(&package_name) {
+        Ok(package_name) => package_name.into(),
+        Err(error) => {
+            eprintln!("Rust: Gagal membaca package name: {error}");
+            return;
+        }
+    };
 
     println!("Rust: Menjalankan optimasi untuk package: {}", pkg);
     
